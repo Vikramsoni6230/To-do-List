@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>To-Do List</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: #0f0f0f;
+      color: #f0ede6;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .card {
+      background: #181818;
+      border: 1px solid #2a2a2a;
+      border-radius: 16px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-title {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #666;
+    }
+
+    /* Input row */
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .input-row input[type="text"] {
+      flex: 1;
+      background: #111;
+      border: 1px solid #2a2a2a;
+      border-radius: 9px;
+      padding: 10px 14px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      color: #f0ede6;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .input-row input[type="text"]::placeholder { color: #444; }
+    .input-row input[type="text"]:focus { border-color: #444; }
+
+    .add-btn {
+      flex-shrink: 0;
+      background: #f0ede6;
+      border: none;
+      border-radius: 9px;
+      padding: 10px 18px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      color: #0f0f0f;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .add-btn:hover { background: #fff; }
+    .add-btn:active { transform: scale(0.98); }
+
+    /* Filter tabs */
+    .filter-tabs {
+      display: flex;
+      gap: 4px;
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 9px;
+      padding: 4px;
+    }
+
+    .filter-tab {
+      flex: 1;
+      background: none;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 0;
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      color: #555;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .filter-tab:hover { color: #999; }
+
+    .filter-tab.active {
+      background: #222;
+      color: #f0ede6;
+    }
+
+    /* Todo list */
+    .todo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 340px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #2a2a2a transparent;
+    }
+
+    .todo-list::-webkit-scrollbar { width: 4px; }
+    .todo-list::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 2px; }
+
+    .todo-empty {
+      font-size: 13px;
+      color: #444;
+      text-align: center;
+      padding: 24px 0;
+    }
+
+    /* Todo item */
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 13px;
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 9px;
+      transition: border-color 0.15s, opacity 0.2s;
+      animation: slideIn 0.2s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-5px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .todo-item:hover { border-color: #2e2e2e; }
+    .todo-item.done { opacity: 0.45; }
+
+    /* Checkbox */
+    .todo-check {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      border: 1.5px solid #333;
+      flex-shrink: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .todo-check:hover { border-color: #555; }
+
+    .todo-item.done .todo-check {
+      background: #1D9E75;
+      border-color: #1D9E75;
+    }
+
+    .check-mark {
+      width: 8px;
+      height: 5px;
+      border-left: 1.5px solid #0f0f0f;
+      border-bottom: 1.5px solid #0f0f0f;
+      transform: rotate(-45deg) translateY(-1px);
+      display: none;
+    }
+
+    .todo-item.done .check-mark { display: block; }
+
+    /* Text */
+    .todo-text {
+      flex: 1;
+      font-size: 13px;
+      color: #ccc;
+      line-height: 1.4;
+    }
+
+    .todo-item.done .todo-text {
+      text-decoration: line-through;
+      color: #444;
+    }
+
+    /* Priority badge */
+    .priority-badge {
+      font-size: 10px;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .priority-badge.high   { background: rgba(226,75,74,0.15); color: #E24B4A; }
+    .priority-badge.medium { background: rgba(239,159,39,0.15); color: #EF9F27; }
+    .priority-badge.low    { background: rgba(29,158,117,0.12); color: #1D9E75; }
+
+    /* Delete button */
+    .todo-del {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #333;
+      font-size: 18px;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 4px;
+      transition: color 0.15s;
+      flex-shrink: 0;
+    }
+
+    .todo-del:hover { color: #888; }
+
+    /* Priority select */
+    .priority-select {
+      background: #111;
+      border: 1px solid #2a2a2a;
+      border-radius: 7px;
+      padding: 10px 10px;
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      color: #888;
+      outline: none;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Footer */
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #444;
+      padding-top: 4px;
+    }
+
+    .clear-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      color: #444;
+      padding: 0;
+      transition: color 0.15s;
+    }
+
+    .clear-btn:hover { color: #888; }
+
+    /* Progress bar */
+    .progress-bar {
+      height: 3px;
+      background: #222;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #1D9E75;
+      border-radius: 2px;
+      transition: width 0.4s ease;
+      width: 0%;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="card-title">To-Do List</div>
+
+  <div class="input-row">
+    <input type="text" id="todo-input" placeholder="Add a new task…"
+      onkeydown="if(event.key==='Enter') addTodo()">
+    <select class="priority-select" id="priority-select">
+      <option value="medium">Medium</option>
+      <option value="high">High</option>
+      <option value="low">Low</option>
+    </select>
+    <button class="add-btn" onclick="addTodo()">Add</button>
+  </div>
+
+  <div class="filter-tabs" id="filter-tabs">
+    <button class="filter-tab active" data-f="all"    onclick="setFilter(this)">All</button>
+    <button class="filter-tab"        data-f="active" onclick="setFilter(this)">Active</button>
+    <button class="filter-tab"        data-f="done"   onclick="setFilter(this)">Done</button>
+  </div>
+
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+
+  <div class="todo-list" id="todo-list"></div>
+
+  <div class="footer">
+    <span id="todo-count">0 items left</span>
+    <button class="clear-btn" onclick="clearDone()">Clear completed</button>
+  </div>
+</div>
+
+<script>
+  let todos = [
+    { id: 1, text: 'Review project proposal', done: false, priority: 'high' },
+    { id: 2, text: 'Buy groceries',            done: true,  priority: 'low'  },
+    { id: 3, text: 'Schedule team meeting',    done: false, priority: 'medium' }
+  ];
+  let filter = 'all';
+  let nextId = 4;
+
+  function addTodo() {
+    const inp = document.getElementById('todo-input');
+    const text = inp.value.trim();
+    if (!text) return;
+    const priority = document.getElementById('priority-select').value;
+    todos.unshift({ id: nextId++, text, done: false, priority });
+    inp.value = '';
+    render();
+  }
+
+  function toggleTodo(id) {
+    const t = todos.find(x => x.id === id);
+    if (t) t.done = !t.done;
+    render();
+  }
+
+  function deleteTodo(id) {
+    todos = todos.filter(x => x.id !== id);
+    render();
+  }
+
+  function clearDone() {
+    todos = todos.filter(x => !x.done);
+    render();
+  }
+
+  function setFilter(el) {
+    filter = el.dataset.f;
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    render();
+  }
+
+  function esc(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function render() {
+    const list = document.getElementById('todo-list');
+    const visible = todos.filter(t =>
+      filter === 'all'    ? true :
+      filter === 'done'   ? t.done :
+                           !t.done
+    );
+
+    if (!visible.length) {
+      list.innerHTML = '<div class="todo-empty">Nothing here yet</div>';
+    } else {
+      list.innerHTML = visible.map(t => `
+        <div class="todo-item${t.done ? ' done' : ''}" id="ti-${t.id}">
+          <div class="todo-check" onclick="toggleTodo(${t.id})">
+            <div class="check-mark"></div>
+          </div>
+          <span class="todo-text">${esc(t.text)}</span>
+          <span class="priority-badge ${t.priority}">${t.priority}</span>
+          <button class="todo-del" onclick="deleteTodo(${t.id})" title="Delete">×</button>
+        </div>
+      `).join('');
+    }
+
+    // Update counts
+    const active = todos.filter(x => !x.done).length;
+    document.getElementById('todo-count').textContent =
+      `${active} item${active !== 1 ? 's' : ''} left`;
+
+    // Update progress bar
+    const total = todos.length;
+    const done  = todos.filter(x => x.done).length;
+    document.getElementById('progress-fill').style.width =
+      total ? (done / total * 100) + '%' : '0%';
+  }
+
+  render();
+</script>
+</body>
+</html>
